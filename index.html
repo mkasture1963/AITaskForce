@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Digital Twin : AI-Assisted 360° Student Performance & Growth Engine</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    /* Freeze Instruction-03: Mixture of DARK VIOLET, DARK YELLOW, and LIGHT PINK */
+    --bg-gradient: linear-gradient(135deg, #2E0854 0%, #4A1259 34%, #9A7209 68%, #F8C8DC 100%);
+    --panel-bg: rgba(24, 8, 42, 0.86);
+    --panel-border: rgba(248, 200, 220, 0.28);
+    --gold: #F4C430;
+    --pink: #F8C8DC;
+    --violet: #2E0854;
+    --text-light: #FDF7FA;
+    --text-muted: #E3D0DE;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    background: var(--bg-gradient);
+    background-attachment: fixed;
+    color: var(--text-light);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Top Navigation Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(28, 6, 52, 0.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 2px solid rgba(244, 196, 48, 0.45);
+    padding: 10px 18px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .brand-mini {
+    font-weight: 800; font-size: 0.98rem; letter-spacing: 0.3px;
+    background: linear-gradient(90deg, #F8C8DC, #F4C430);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .nav-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-btn {
+    background: rgba(255,255,255,0.08);
+    color: #FDF7FA; border: 1px solid rgba(248,200,220,0.3);
+    padding: 6px 11px; border-radius: 20px; cursor: pointer;
+    font-size: 0.78rem; font-weight: 600; transition: all 0.2s;
+  }
+  .nav-btn:hover { background: rgba(244,196,48,0.28); border-color: #F4C430; }
+  .nav-btn.active {
+    background: linear-gradient(90deg, #B8860B, #F4C430);
+    color: #1E0538; border-color: #FFF; font-weight: 800;
+  }
+
+  /* Screen Container */
+  .screen {
+    display: none; max-width: 1320px; margin: 22px auto 60px; padding: 0 18px;
+    animation: fadeIn 0.45s ease;
+  }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .glass-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 16px 40px rgba(20, 4, 36, 0.42);
+    backdrop-filter: blur(10px);
+    margin-bottom: 20px;
+  }
+  h1, h2, h3 { line-height: 1.25; }
+  .hero-title {
+    font-size: clamp(1.6rem, 3.1vw, 2.55rem);
+    font-weight: 900;
+    background: linear-gradient(90deg, #FFF5F8 0%, #F4C430 48%, #F8C8DC 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 24px rgba(244, 196, 48, 0.22);
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 1.65rem; font-weight: 800; color: #F4C430; margin-bottom: 6px;
+  }
+  .section-sub { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 18px; }
+  .badge {
+    display: inline-block; padding: 4px 11px; border-radius: 999px;
+    font-size: 0.76rem; font-weight: 700; letter-spacing: 0.4px;
+    background: rgba(244,196,48,0.2); color: #F4C430; border: 1px solid rgba(244,196,48,0.5);
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+
+  /* Screen-01 Hero & Canvas */
+  .canvas-wrap {
+    position: relative; border-radius: 16px; overflow: hidden;
+    border: 2px solid rgba(244,196,48,0.5); background: #140526;
+  }
+  canvas#progressionCanvas { width: 100%; height: 340px; display: block; }
+  .stage-bar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 8px; padding: 12px 16px; background: rgba(18, 4, 34, 0.92);
+    border-top: 1px solid rgba(248,200,220,0.25);
+  }
+  .stage-pill {
+    padding: 5px 12px; border-radius: 14px; font-size: 0.8rem; font-weight: 700;
+    background: rgba(255,255,255,0.08); color: #E3D0DE; cursor: pointer; border: none;
+  }
+  .stage-pill.active { background: #F4C430; color: #2E0854; }
+
+  /* Screen-02 Flash Cards (Freeze Instruction-05: 4 different colors, opposite text color, Bold, normal+3) */
+  .flash-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 22px; margin-top: 18px;
+  }
+  .flash-card {
+    border-radius: 20px; padding: 34px 24px; min-height: 210px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    box-shadow: 0 18px 36px rgba(0,0,0,0.38);
+    border: 3px solid rgba(255,255,255,0.35);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    font-weight: 700;
+    font-size: calc(1rem + 3px); /* Normal size + 3 */
+    line-height: 1.45;
+  }
+  .flash-card:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 24px 48px rgba(0,0,0,0.5); }
+  .fc-1 { background: #0B1D51; color: #FFD166; } /* Deep Navy + Opposite Bright Amber */
+  .fc-2 { background: #064E3B; color: #FDA4AF; } /* Deep Emerald + Opposite Light Coral Pink */
+  .fc-3 { background: #7F1D1D; color: #A7F3D0; } /* Rich Crimson + Opposite Mint Cyan */
+  .fc-4 { background: #FACC15; color: #1E1B4B; } /* Golden Yellow + Opposite Midnight Indigo */
+  .fc-num {
+    width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    border: 2px solid currentColor; margin-bottom: 14px; font-weight: 900; font-size: 1.15rem;
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid rgba(248,200,220,0.22); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th { background: rgba(184, 134, 11, 0.35); color: #FFF; padding: 10px 12px; text-align: left; font-weight: 700; }
+  td { padding: 9px 12px; border-top: 1px solid rgba(248,200,220,0.14); color: #F7EAF2; }
+  tr:hover td { background: rgba(248,200,220,0.08); }
+
+  /* Controls & Slicers */
+  .slicer-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  .radio-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+    border-radius: 999px; background: rgba(255,255,255,0.09); border: 1px solid rgba(248,200,220,0.3);
+    cursor: pointer; font-size: 0.84rem; font-weight: 600;
+  }
+  .radio-pill input { accent-color: #F4C430; }
+  select.styled-select {
+    background: #23093E; color: #FFF; border: 1px solid #F4C430;
+    padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 0.88rem;
+  }
+
+  /* KPI Boxes */
+  .kpi-box {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(244,196,48,0.3);
+    border-radius: 14px; padding: 14px 16px;
+  }
+  .kpi-val { font-size: 1.65rem; font-weight: 900; color: #F4C430; }
+  .kpi-lbl { font-size: 0.8rem; color: #E3D0DE; margin-top: 2px; }
+
+  /* SWOC Quadrants */
+  .swoc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .swoc-box { border-radius: 14px; padding: 16px; border-left: 5px solid; background: rgba(255,255,255,0.06); }
+  .swoc-s { border-color: #34D399; }
+  .swoc-w { border-color: #FBBF24; }
+  .swoc-o { border-color: #60A5FA; }
+  .swoc-c { border-color: #F472B6; }
+
+  /* Progress Bars */
+  .prog-track { height: 9px; background: rgba(255,255,255,0.14); border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #F8C8DC, #F4C430); }
+
+  /* Footer Nav */
+  .pager { display: flex; justify-content: space-between; margin-top: 18px; }
+  .btn-primary {
+    background: linear-gradient(90deg, #B8860B, #F4C430); color: #1E0538;
+    border: none; padding: 10px 20px; border-radius: 12px; font-weight: 800; cursor: pointer;
+    font-size: 0.9rem; box-shadow: 0 6px 18px rgba(184,134,11,0.35);
+  }
+  .btn-outline {
+    background: transparent; color: #F8C8DC; border: 1.5px solid #F8C8DC;
+    padding: 9px 18px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 0.88rem;
+  }
+  .chart-box { position: relative; height: 310px; width: 100%; }
+  .tableau-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(90deg, rgba(46,8,84,0.92), rgba(184,134,11,0.45));
+    border: 1.5px solid #F4C430; border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="brand-mini">AI-TASK FORCE | 360° DIGITAL TWIN</div>
+  <div class="nav-pills" id="navPills"></div>
+</nav>
+
+<!-- SCREEN 01: OPENING SCREEN (Freeze Instruction-04) -->
+<section class="screen active" id="s1">
+  <div class="glass-card">
+    <span class="badge">AI-TASK FORCE PROJECT • FROZEN FRAMEWORK & 1,000-STUDENT DATASET</span>
+    <h1 class="hero-title" style="margin-top:10px;">
+      Digital Twin : AI-Assisted 360 degree student performance and growth tracer, monitor and recommendation engine.
+    </h1>
+    <p style="color:#EBD8E6; max-width:960px; margin-bottom:18px; line-height:1.55;">
+      Integrating <strong>Educational Psychology</strong>, <strong>Career Consulting</strong>, <strong>Applied Statistics</strong>, and <strong>Human-Centered Design</strong> across <strong>8 AI Agents</strong> and <strong>24,925 longitudinal records</strong> (2024–27) to guide every student from campus entry to placement readiness.
+    </p>
+
+    <div class="grid-2" style="align-items:stretch;">
+      <!-- Realistic Animated Progression Canvas -->
+      <div class="canvas-wrap">
+        <canvas id="progressionCanvas" width="760" height="340"></canvas>
+        <div class="stage-bar">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="stage-pill active" onclick="setStage(0)">Yr 1: Campus Entry</button>
+            <button class="stage-pill" onclick="setStage(1)">Yr 2: Skill & Lab Growth</button>
+            <button class="stage-pill" onclick="setStage(2)">Yr 3: Leadership & Intern</button>
+            <button class="stage-pill" onclick="setStage(3)">Graduate: Placement Ready</button>
+          </div>
+          <button class="btn-outline" style="padding:5px 12px; font-size:0.78rem;" onclick="toggleAnim()" id="animBtn">Pause Journey</button>
+        </div>
+      </div>
+
+      <!-- Lively Digital Twin Telemetry SVG Emblem -->
+      <div class="glass-card" style="margin:0; display:flex; flex-direction:column; justify-content:space-between; background:rgba(16,4,32,0.88);">
+        <div>
+          <span class="badge">LIVE DIGITAL TWIN ARCHITECTURE</span>
+          <h3 style="color:#F8C8DC; margin:8px 0 10px;">8-Agent Synchronized Student Mirror</h3>
+          <svg viewBox="0 0 380 225" style="width:100%; height:auto;">
+            <defs>
+              <radialGradient id="twinGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#F4C430" stop-opacity="0.75"/>
+                <stop offset="65%" stop-color="#F8C8DC" stop-opacity="0.2"/>
+                <stop offset="100%" stop-color="#2E0854" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="190" cy="112" r="95" fill="url(#twinGlow)"/>
+            <circle cx="190" cy="112" r="78" fill="none" stroke="#F4C430" stroke-width="1.5" stroke-dasharray="5 5"/>
+            <circle cx="190" cy="112" r="46" fill="rgba(46,8,84,0.85)" stroke="#F8C8DC" stroke-width="2"/>
+            <!-- Human Silhouette Core -->
+            <circle cx="190" cy="96" r="11" fill="#F4C430"/>
+            <path d="M172 132 C172 114, 208 114, 208 132" fill="#F8C8DC"/>
+            <text x="190" y="148" text-anchor="middle" fill="#FFF" font-size="9" font-weight="bold">DIGITAL TWIN</text>
+            <!-- 8 Orbiting Agents -->
+            <g font-size="9.5" font-weight="700" fill="#FFF">
+              <circle cx="190" cy="24" r="14" fill="#6D28D9" stroke="#F4C430"/><text x="190" y="27" text-anchor="middle">A01</text>
+              <circle cx="262" cy="48" r="14" fill="#9A7209" stroke="#F8C8DC"/><text x="262" y="51" text-anchor="middle">A02</text>
+              <circle cx="288" cy="112" r="14" fill="#BE185D" stroke="#F4C430"/><text x="288" y="115" text-anchor="middle">A03</text>
+              <circle cx="262" cy="176" r="14" fill="#0F766E" stroke="#F8C8DC"/><text x="262" y="179" text-anchor="middle">A04</text>
+              <circle cx="190" cy="200" r="14" fill="#4338CA" stroke="#F4C430"/><text x="190" y="203" text-anchor="middle">A05</text>
+              <circle cx="118" cy="176" r="14" fill="#9D174D" stroke="#F8C8DC"/><text x="118" y="179" text-anchor="middle">A06</text>
+              <circle cx="92" cy="112" r="14" fill="#B45309" stroke="#F4C430"/><text x="92" y="115" text-anchor="middle">A07</text>
+              <circle cx="118" cy="48" r="14" fill="#1D4ED8" stroke="#F8C8DC"/><text x="118" y="51" text-anchor="middle">A08</text>
+            </g>
+          </svg>
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <div class="kpi-box"><div class="kpi-val">1,000</div><div class="kpi-lbl">Synthetic Students</div></div>
+          <div class="kpi-box"><div class="kpi-val">24,925</div><div class="kpi-lbl">Verified Activity Logs</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pager">
+      <span style="color:#E3D0DE; font-size:0.85rem;">Screen 01 / 10 • Opening Title & Animated Progression</span>
+      <button class="btn-primary" onclick="goScreen(1)">Next: Research Team Flash Cards →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 02: RESEARCH TEAM FLASH CARDS (Freeze Instruction-05) -->
+<section class="screen" id="s2">
+  <div class="glass-card">
+    <span class="badge">SCREEN-02 • RESEARCH LEADERSHIP & STATISTICAL GOVERNANCE</span>
+    <h2 class="section-title" style="margin-top:8px;">Project Investigation & Advisory Team</h2>
+    <p class="section-sub">Four distinct color-coded flash cards rendered in opposite high-contrast bold typography (Normal Size + 3) in mandated sequence.</p>
+    <div class="flash-grid">
+      <div class="flash-card fc-1">
+        <div class="fc-num">1</div>
+        <div>1. Dr. Rajkumar Deshpande.<br/>Co-Investigator.</div>
+      </div>
+      <div class="flash-card fc-2">
+        <div class="fc-num">2</div>
+        <div>2. Dr. Garima Panchbhai.<br/>Principal Investigator.</div>
+      </div>
+      <div class="flash-card fc-3">
+        <div class="fc-num">3</div>
+        <div>3. Dr. Mallikarjun Shrigan.<br/>Co-Investigator.</div>
+      </div>
+      <div class="flash-card fc-4">
+        <div class="fc-num">4</div>
+        <div>4. Prof. Madhukar Kasture.<br/>Consultant Statistician.</div>
+      </div>
+    </div>
+    <div class="pager">
+      <button class="btn-outline" onclick="goScreen(0)">← Opening Screen</button>
+      <button class="btn-primary" onclick="goScreen(2)">Step 1: Five Primary Objectives →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 03: STEP 1 - FIVE PRIMARY OBJECTIVES (Freeze Instruction-01) -->
+<section class="screen" id="s3">
+  <div class="glass-card">
+    <span class="badge">STEP 1 • STRICT PDF STRATEGIC FRAMEWORK</span>
+    <h2 class="section-title" style="margin-top:8px;">Five Primary Sustainable Objectives & Measurable KPIs</h2>
+    <p class="section-sub">Overarching Vision: Transform student data into actionable intelligence through eight AI agents, enabling personalized development, early intervention, enhanced employability and measurable holistic student success.</p>
+    <div class="grid-3" id="objectivesGrid"></div>
+    <div class="glass-card" style="margin-top:18px; margin-bottom:0; background:rgba(15,4,30,0.85);">
+      <h3 style="color:#F8C8DC; margin-bottom:10px;">Frozen Governance & Ethical Guardrails (PDF Page 3)</h3>
+      <ul style="padding-left:20px; line-height:1.7; color:#F2E2EE; font-size:0.9rem;">
+        <li><strong>Separate 8 Dimension Scores:</strong> Never allow one aggregate score to conceal distinct student strengths.</li>
+        <li><strong>Transparent Supplementary Index:</strong> Overall Growth Index (`68.54` cohort mean) is supplementary only.</li>
+        <li><strong>Fair Cohort Benchmarking:</strong> Compare students strictly against Programme & Department peers.</li>
+        <li><strong>Missingness ≠ Failure:</strong> Treat missing participation as <em>Unknown/Unavailable</em>; Absent/Pending $\neq 0$; Placement Opt-out $\neq$ low employability.</li>
+        <li><strong>Non-Clinical Confidential Wellness (`A06`):</strong> Voluntary consent-gated data (`100%` zero clinical diagnosis fields).</li>
+        <li><strong>Human-in-the-Loop Mentoring:</strong> Predictive outputs assist faculty mentors—never automate high-stakes decisions.</li>
+      </ul>
+    </div>
+    <div class="pager">
+      <button class="btn-outline" onclick="goScreen(1)">← Screen-02 Team</button>
+      <button class="btn-primary" onclick="goScreen(3)">Step 2: Need for Digital Twin →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 04: STEP 2 - NEED FOR DIGITAL TWIN -->
+<section class="screen" id="s4">
+  <div class="glass-card">
+    <span class="badge">STEP 2 • MULTIDISCIPLINARY RATIONALE</span>
+    <h2 class="section-title" style="margin-top:8px;">Establishing the Need for an AI-Assisted Student Digital Twin</h2>
+    <p class="section-sub">Synthesizing Educational Psychology, Career Consulting, Applied Statistics, and UX Design evidence from the 1,000-student cohort.</p>
+    <div class="grid-2">
+      <div class="kpi-box">
+        <h3 style="color:#F4C430; margin-bottom:8px;">1. Education & Psychology Imperative</h3>
+        <p style="font-size:0.9rem; line-height:1.6;">Marks-only grading leaves <strong>7 of 8 developmental dimensions</strong> invisible. In our dataset, <strong>452 students</strong> fall below 75% attendance and <strong>422</strong> hold $\ge 1$ backlog—early signals that manifest months before semester failure. A Digital Twin enables proactive, empathy-first mentoring before burnout sets in.</p>
+      </div>
+      <div class="kpi-box">
+        <h3 style="color:#F8C8DC; margin-bottom:8px;">2. Career Consulting Imperative</h3>
+        <p style="font-size:0.9rem; line-height:1.6;">While Academic CGPA correlates modestly with Employability ($r = 0.189$), <strong>Leadership & Communication (`A03`)</strong> exhibits the highest cross-agent correlation ($r = 0.314$). Digital Twin modeling bridges the gap between classroom marks and interview-ready workplace portfolios.</p>
+      </div>
+      <div class="kpi-box">
+        <h3 style="color:#60A5FA; margin-bottom:8px;">3. Statistical & Governance Imperative</h3>
+        <p style="font-size:0.9rem; line-height:1.6;">Institutional records sit in 8 disconnected silos (Exam Cell, Innovation, Faculty, Sports, NSS/NCC, Student, Placement). Unifying <strong>24,925 records</strong> under strict controlled vocabularies and missing-not-as-zero validation yields auditable institutional intelligence.</p>
+      </div>
+      <div class="kpi-box">
+        <h3 style="color:#34D399; margin-bottom:8px;">4. Continuous Growth Loop</h3>
+        <p style="font-size:0.9rem; line-height:1.6;"><strong>Measure $\rightarrow$ Understand $\rightarrow$ Recommend $\rightarrow$ Intervene $\rightarrow$ Evaluate.</strong> Each semester updates the student's virtual twin, measuring whether faculty mentoring, aptitude labs, or peer wellness check-ins measurably closed individual gaps.</p>
+      </div>
+    </div>
+    <div class="pager">
+      <button class="btn-outline" onclick="goScreen(2)">← Step 1 Objectives</button>
+      <button class="btn-primary" onclick="goScreen(4)">Step 3: 8 AI Agents in Progression →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 05: STEP 3 - EIGHT AI AGENTS IN PROGRESSION -->
+<section class="screen" id="s5">
+  <div class="glass-card">
+    <span class="badge">STEP 3 • DEVELOPMENTAL PROGRESSION PIPELINE</span>
+    <h2 class="section-title" style="margin-top:8px;">Eight AI Agents in Holistic Student Progression</h2>
+    <p class="section-sub">From Academic Foundations (`A01`) through Innovation, Leadership, Vitality, Citizenship, Wellbeing, and Upskilling to Career Culmination (`A08`).</p>
+    <div class="grid-4" id="agentsProgressionGrid"></div>
+    <div class="pager">
+      <button class="btn-outline" onclick="goScreen(3)">← Step 2 Rationale</button>
+      <button class="btn-primary" onclick="goScreen(5)">Step 4: Data Structure & Quality Slicers →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 06: STEP 4 - AGENT-WISE DATA STRUCTURE, DIMENSIONS, TYPES & QUALITY -->
+<section class="screen" id="s6">
+  <div class="glass-card">
+    <span class="badge">STEP 4 • INTERACTIVE DATA GOVERNANCE & QUALITY AUDIT</span>
+    <h2 class="section-title" style="margin-top:8px;">AI Agent-Wise Data Structure, Dimensions, Types & Quality</h2>
+    <p class="section-sub">Use the interactive radio-button slicers below to inspect exact record volume, schema dimensions, data types, verification workflow, and missingness governance for each agent.</p>
+    <div class="slicer-row" id="agentRadios"></div>
+    <div id="agentQualityDetail"></div>
+    <div class="pager">
+      <button class="btn-outline" onclick="goScreen(4)">← Step 3 AI Agents</button>
+      <button class="btn-primary" onclick="goScreen(6)">Step 5: Class / Branch / Year Analytics →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 07: STEP 5 - OBJECTIVE-LINKED MULTI-DIMENSIONAL ANALYTICS + TABLEAU LINK -->
+<section class="screen" id="s7">
+  <div class="glass-card">
+    <span class="badge">STEP 5 • CLASS-WISE, BRANCH-WISE & YEAR-WISE VISUAL ANALYTICS</span>
+    <h2 class="section-title" style="margin-top:8px;">Objective-Linked Multi-Agent Analytics & Tableau Hub</h2>
+    <div class="tableau-banner">
+      <div>
+        <strong style="color:#F4C430; font-size:1rem;">Tableau Executive Workbook Connector</strong>
+        <div style="font-size:0.84rem; color:#F2E2EE;">Logical-Layer Star Schema: <code>Student_Master</code> (1,000) $\leftrightarrow$ <code>A01–A08</code> (24,925 rows) via <code>Student_ID</code>.</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="https://public.tableau.com/" target="_blank" class="btn-primary" style="text-decoration:none; display:inline-block;">Open Tableau Public Hub ↗</a>
+        <button class="btn-outline" onclick="exportTableauCSV()">Download Tableau-Ready CSV</button>
+      </div>
+    </div>
+
+    <div class="slicer-row">
+      <label style="font-weight:700; color:#F8C8DC;">Slice Dimension:</label>
+      <select class="styled-select" id="sliceView" onchange="renderAnalyticsCharts()">
+        <option value="programme">Class-Wise (5 Programmes: BA, BBA, BCA, BCOM, BSC)</option>
+        <option value="department">Branch-Wise (11 Departments)</option>
+        <option value="year">Year-Wise Longitudinal (2024-25 → 2026-27)</option>
+      </select>
+      <label style="font-weight:700; color:#F8C8DC;">Focus Agent:</label>
+      <select class="styled-select" id="agentMetric" onchange="renderAnalyticsCharts()">
+        <option value="all">All 8 Agents Overview</option>
+        <option value="A01">A01 Academic Excellence</option>
+        <option value="A02">A02 Innovation & Entrepreneurship</option>
+        <option value="A03">A03 Leadership & Communication</option>
+        <option value="A04">A04 Sports & Fitness</option>
+        <option value="A05">A05 Social Responsibility</option>
+        <option value="A06">A06 Wellness & Wellbeing</option>
+        <option value="A07">A07 Certifications & Skills</option>
+        <option value="A08">A08 Employability & Career</option>
+      </select>
+    </div>
+
+    <div class="grid-2">
+      <div class="glass-card" style="margin:0; background:rgba(16,4,32,0.82);">
+        <h3 style="color:#F4C430; margin-bottom:10px;" id="chart1Title">Class-Wise 8-Agent Benchmark</h3>
+        <div class="chart-box"><canvas id="analyticsChart1"></canvas></div>
+      </div>
+      <div class="glass-card" style="margin:0; background:rgba(16,4,32,0.82);">
+        <h3 style="color:#F8C8DC; margin-bottom:10px;">Early-Warning Risk Tiers & Employability Drivers</h3>
+        <div class="chart-box"><canvas id="analyticsChart2"></canvas></div>
+      </div>
+    </div>
+
+    <div class="pager">
+      <button class="btn-outline" onclick="goScreen(5)">← Step 4 Data Quality</button>
+      <button class="btn-primary" onclick="goScreen(7)">Step 6: Integrated Digital Twin →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 08: STEP 6 - INTEGRATED DIGITAL TWIN -->
+<section class="screen" id="s8">
+  <div class="glass-card">
+    <span class="badge">STEP 6 • LIVE INTEGRATED 360° DIGITAL TWIN ENGINE</span>
+    <h2 class="section-title" style="margin-top:8px;">Individual Student Digital Twin vs. Programme Cohort Benchmark</h2>
+    <div class="slicer-row">
+      <label style="font-weight:700; color:#F4C430;">Select Student Record (From Frozen XLSX):</label>
+      <select class="styled-select" id="studentSelect" onchange="renderDigitalTwin()"></select>
+      <span id="studentRiskBadge" class="badge"></span>
+    </div>
+
+    <div class="grid-2">
+      <div class="glass-card" style="margin:0; background:rgba(16,4,32,0.84);">
+        <h3 style="color:#F8C8DC; margin-bottom:10px;">8-Dimension Digital Twin Radar (Missing = Unknown)</h3>
+        <div class="chart-box"><canvas id="twinRadar"></canvas></div>
+      </div>
+      <div class="glass-card" style="margin:0; background:rgba(16,4,32,0.84);" id="twinMetaPanel"></div>
+    </div>
+
+    <div class="pager">
+      <button class="btn-outline" onclick="goScreen(6)">← Step 5 Analytics</button>
+      <button class="btn-primary" onclick="goScreen(8)">Step 7: Student SWOC & SMART Plan →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 09: STEP 7 - STUDENT-SPECIFIC SWOC ANALYTICS & SMART RECOMMENDATIONS -->
+<section class="screen" id="s9">
+  <div class="glass-card">
+    <span class="badge">STEP 7 • PERSONALIZED SWOC & ACTIONABLE MENTORING PLAN</span>
+    <h2 class="section-title" style="margin-top:8px;">Student-Specific SWOC Analytics & Realistic SMART Recommendations</h2>
+    <p class="section-sub" id="swocHeaderSub"></p>
+    <div class="swoc-grid" id="swocGrid"></div>
+    <div class="glass-card" style="margin-top:18px; margin-bottom:0; background:rgba(16,4,32,0.88);">
+      <h3 style="color:#F4C430; margin-bottom:10px;">Realistic, Actionable, Observable & Attainable Recommendations</h3>
+      <div id="smartRecs"></div>
+    </div>
+    <div class="pager">
+      <button class="btn-outline" onclick="goScreen(7)">← Step 6 Digital Twin</button>
+      <button class="btn-primary" onclick="goScreen(9)">Step 8: Gratitude Screen →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 10: STEP 8 - GRATITUDE -->
+<section class="screen" id="s10">
+  <div class="glass-card" style="text-align:center; padding:44px 28px;">
+    <span class="badge">STEP 8 • ACKNOWLEDGEMENT & GRATITUDE</span>
+    <h1 class="hero-title" style="margin-top:14px;">With Deepest Gratitude</h1>
+    <p style="max-width:780px; margin:14px auto 26px; font-size:1.05rem; line-height:1.7; color:#F5E6F0;">
+      We extend our heartfelt thanks to our visionary research leadership, statistical mentors, faculty educators, institutional task force members, and every learner whose holistic journey inspires human-centered, ethical AI in higher education.
+    </p>
+    <div class="grid-4" style="max-width:960px; margin:0 auto 28px;">
+      <div class="kpi-box"><strong style="color:#F4C430;">Dr. Garima Panchbhai</strong><div class="kpi-lbl">Principal Investigator</div></div>
+      <div class="kpi-box"><strong style="color:#F8C8DC;">Dr. Rajkumar Deshpande</strong><div class="kpi-lbl">Co-Investigator</div></div>
+      <div class="kpi-box"><strong style="color:#A7F3D0;">Dr. Mallikarjun Shrigan</strong><div class="kpi-lbl">Co-Investigator</div></div>
+      <div class="kpi-box"><strong style="color:#FFD166;">Prof. Madhukar Kasture</strong><div class="kpi-lbl">Consultant Statistician</div></div>
+    </div>
+    <p style="color:#E3D0DE; font-size:0.9rem;">
+      <em>"Measure with rigor, Understand with empathy, Recommend with clarity, Intervene with care, Evaluate with integrity."</em>
+    </p>
+    <div style="margin-top:26px;">
+      <button class="btn-primary" onclick="goScreen(0)">↺ Return to Opening Screen</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// ==================== NAVIGATION ====================
+const screens = [
+  { id: 's1', label: '01 Opening' },
+  { id: 's2', label: '02 Team Cards' },
+  { id: 's3', label: 'Step 1 Objectives' },
+  { id: 's4', label: 'Step 2 Need' },
+  { id: 's5', label: 'Step 3 Agents' },
+  { id: 's6', label: 'Step 4 Data Quality' },
+  { id: 's7', label: 'Step 5 Analytics' },
+  { id: 's8', label: 'Step 6 Digital Twin' },
+  { id: 's9', label: 'Step 7 SWOC' },
+  { id: 's10', label: 'Step 8 Gratitude' }
+];
+let currentScreen = 0;
+const navPills = document.getElementById('navPills');
+screens.forEach((s, idx) => {
+  const b = document.createElement('button');
+  b.className = 'nav-btn' + (idx === 0 ? ' active' : '');
+  b.textContent = s.label;
+  b.onclick = () => goScreen(idx);
+  navPills.appendChild(b);
+});
+function goScreen(idx) {
+  currentScreen = idx;
+  document.querySelectorAll('.screen').forEach((el, i) => el.classList.toggle('active', i === idx));
+  document.querySelectorAll('.nav-btn').forEach((el, i) => el.classList.toggle('active', i === idx));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (idx === 6) setTimeout(renderAnalyticsCharts, 60);
+  if (idx === 7 || idx === 8) setTimeout(renderDigitalTwin, 60);
+}
+
+// ==================== SCREEN 01: REALISTIC ANIMATED STUDENT PROGRESSION CANVAS ====================
+const canvas = document.getElementById('progressionCanvas');
+const ctx = canvas.getContext('2d');
+let animRunning = true;
+let progress = 0; // 0 to 1 across 4 realistic college-to-placement stages
+let targetStage = null;
+
+function setStage(st) {
+  targetStage = st;
+  progress = st / 3;
+  updateStagePills(st);
+}
+function toggleAnim() {
+  animRunning = !animRunning;
+  if (animRunning) targetStage = null;
+  document.getElementById('animBtn').textContent = animRunning ? 'Pause Journey' : 'Resume Journey';
+}
+function updateStagePills(st) {
+  document.querySelectorAll('.stage-pill').forEach((p, i) => p.classList.toggle('active', i === st));
+}
+
+function drawRealisticScene(t) {
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Sky / Ambient gradient blending Dark Violet -> Dark Yellow -> Light Pink
+  const sky = ctx.createLinearGradient(0, 0, w, h);
+  sky.addColorStop(0, '#230642');
+  sky.addColorStop(0.55, '#59235C');
+  sky.addColorStop(0.85, '#9A7209');
+  sky.addColorStop(1, '#F2B8CF');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  // Realistic Campus-to-Corporate Skyline Milestones
+  // 1. College Archway (left)
+  ctx.fillStyle = 'rgba(25, 10, 45, 0.85)';
+  ctx.fillRect(35, 115, 105, 135);
+  ctx.fillStyle = '#B8860B'; ctx.fillRect(30, 108, 115, 12);
+  ctx.fillStyle = '#F8C8DC'; ctx.font = 'bold 10px Segoe UI'; ctx.fillText('COLLEGE CAMPUS', 44, 134);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    ctx.fillStyle = 'rgba(255, 224, 130, 0.65)';
+    ctx.fillRect(48 + c * 28, 148 + r * 26, 16, 16);
+  }
+
+  // 2. Innovation & Data Lab (mid-left)
+  ctx.fillStyle = 'rgba(34, 16, 62, 0.88)';
+  ctx.fillRect(215, 130, 115, 120);
+  ctx.strokeStyle = '#F4C430'; ctx.lineWidth = 1.5; ctx.strokeRect(215, 130, 115, 120);
+  ctx.fillStyle = '#F4C430'; ctx.fillText('AI & SKILLS LAB', 233, 148);
+  // Realistic monitor silhouette inside lab
+  ctx.fillStyle = '#0EA5E9'; ctx.fillRect(236, 162, 72, 42);
+  ctx.strokeStyle = '#FFF'; ctx.beginPath();
+  ctx.moveTo(244, 194); ctx.lineTo(258, 182); ctx.lineTo(272, 188); ctx.lineTo(298, 168); ctx.stroke();
+
+  // 3. Leadership & Athletics Arena (mid-right)
+  ctx.fillStyle = 'rgba(42, 14, 58, 0.88)';
+  ctx.beginPath(); ctx.arc(465, 175, 58, Math.PI, 0); ctx.lineTo(523, 250); ctx.lineTo(407, 250); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#F8C8DC'; ctx.fillText('LEADERSHIP & STAGE', 415, 172);
+  // Podium
+  ctx.fillStyle = '#F4C430'; ctx.fillRect(452, 202, 26, 48);
+
+  // 4. Corporate Placement Tower (right)
+  ctx.fillStyle = 'rgba(18, 28, 56, 0.92)';
+  ctx.fillRect(605, 76, 122, 174);
+  ctx.fillStyle = '#F4C430'; ctx.fillRect(605, 70, 122, 8);
+  ctx.fillStyle = '#A7F3D0'; ctx.fillText('PLACEMENT READY', 618, 96);
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) {
+    ctx.fillStyle = 'rgba(167, 243, 208, 0.42)';
+    ctx.fillRect(618 + c * 26, 108 + r * 26, 18, 16);
+  }
+
+  // Ground Walkway with glowing telemetry rail
+  ctx.fillStyle = '#1B0730'; ctx.fillRect(0, 250, w, 90);
+  ctx.strokeStyle = '#F4C430'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(40, 254); ctx.lineTo(720, 254); ctx.stroke();
+
+  // Progression line fill
+  const stuX = 78 + progress * 585;
+  ctx.strokeStyle = '#34D399'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(40, 254); ctx.lineTo(stuX, 254); ctx.stroke();
+
+  // Realistic Proportioned College Student (Gradual Evolution in Posture, Attire & Objects)
+  const stage = Math.min(3, Math.floor(progress * 3.99));
+  const walkCycle = animRunning ? Math.sin(t * 0.008) : 0;
+  const baseY = 250;
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(stuX, baseY + 2, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Legs (Jeans -> Formal Trousers)
+  const trouserColor = stage < 2 ? '#1E3A8A' : '#111827';
+  ctx.strokeStyle = trouserColor; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(stuX - 5, baseY - 38); ctx.lineTo(stuX - 8 + walkCycle * 9, baseY - 4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(stuX + 5, baseY - 38); ctx.lineTo(stuX + 8 - walkCycle * 9, baseY - 4); ctx.stroke();
+  // Shoes
+  ctx.fillStyle = stage < 2 ? '#E5E7EB' : '#1F2937';
+  ctx.fillRect(stuX - 12 + walkCycle * 9, baseY - 5, 11, 5);
+  ctx.fillRect(stuX + 4 - walkCycle * 9, baseY - 5, 11, 5);
+
+  // Backpack (Year 1 & 2)
+  if (stage <= 1) {
+    ctx.fillStyle = '#B91C1C';
+    ctx.beginPath(); ctx.roundRect(stuX - 21, baseY - 82, 13, 32, 4); ctx.fill();
+  }
+
+  // Torso (Casual Shirt -> Smart Polo -> Blazer -> Corporate Suit + Tie)
+  const torsoColors = ['#EC4899', '#2563EB', '#312E81', '#0F172A'];
+  ctx.fillStyle = torsoColors[stage];
+  ctx.beginPath(); ctx.roundRect(stuX - 13, baseY - 84, 26, 48, 7); ctx.fill();
+
+  if (stage === 3) {
+    // Crisp White Shirt V-neck & Gold Tie for Placement Readiness
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(stuX - 6, baseY - 84); ctx.lineTo(stuX + 6, baseY - 84); ctx.lineTo(stuX, baseY - 65); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#F4C430';
+    ctx.beginPath(); ctx.moveTo(stuX - 2, baseY - 80); ctx.lineTo(stuX + 2, baseY - 80); ctx.lineTo(stuX + 3, baseY - 56); ctx.lineTo(stuX, baseY - 51); ctx.lineTo(stuX - 3, baseY - 56); ctx.closePath(); ctx.fill();
+  }
+
+  // Arms & Realistic Contextual Objects
+  ctx.strokeStyle = torsoColors[stage]; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(stuX + 10, baseY - 76); ctx.lineTo(stuX + 22, baseY - 56); ctx.stroke();
+  // Hand
+  ctx.fillStyle = '#D99B72'; ctx.beginPath(); ctx.arc(stuX + 23, baseY - 54, 4, 0, Math.PI * 2); ctx.fill();
+
+  if (stage === 0) {
+    // Realistic Textbooks Stack
+    ctx.fillStyle = '#F4C430'; ctx.fillRect(stuX + 15, baseY - 64, 18, 6);
+    ctx.fillStyle = '#38BDF8'; ctx.fillRect(stuX + 16, baseY - 70, 17, 6);
+  } else if (stage === 1) {
+    // Open Laptop
+    ctx.fillStyle = '#CBD5E1'; ctx.fillRect(stuX + 15, baseY - 56, 20, 3);
+    ctx.fillStyle = '#94A3B8'; ctx.fillRect(stuX + 28, baseY - 71, 3, 15);
+  } else if (stage === 2) {
+    // Internship Portfolio & Certificate Scroll
+    ctx.fillStyle = '#F8FAFC'; ctx.fillRect(stuX + 17, baseY - 67, 15, 19);
+    ctx.fillStyle = '#EF4444'; ctx.fillRect(stuX + 17, baseY - 59, 15, 3);
+  } else {
+    // Executive Leather Briefcase + Offer Letter Badge
+    ctx.fillStyle = '#78350F'; ctx.beginPath(); ctx.roundRect(stuX + 16, baseY - 53, 24, 17, 3); ctx.fill();
+    ctx.strokeStyle = '#F4C430'; ctx.lineWidth = 1.5; ctx.strokeRect(stuX + 24, baseY - 56, 8, 4);
+    // Floating Offer Badge
+    ctx.fillStyle = '#10B981'; ctx.beginPath(); ctx.roundRect(stuX - 42, baseY - 140, 88, 22, 11); ctx.fill();
+    ctx.fillStyle = '#06281E'; ctx.font = 'bold 10px Segoe UI'; ctx.fillText('OFFER READY ✓', stuX - 34, baseY - 125);
+  }
+
+  // Realistic Head, Skin Tone, Hair & Graduation Cap at Stage 3
+  ctx.fillStyle = '#D99B72'; // Warm natural skin tone
+  ctx.fillRect(stuX - 4, baseY - 90, 8, 7); // Neck
+  ctx.beginPath(); ctx.arc(stuX, baseY - 101, 12, 0, Math.PI * 2); ctx.fill();
+  // Hair
+  ctx.fillStyle = '#1C1917';
+  ctx.beginPath(); ctx.arc(stuX, baseY - 104, 12.2, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  // Subtle facial features
+  ctx.fillStyle = '#1C1917';
+  ctx.beginPath(); ctx.arc(stuX + 4, baseY - 102, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(stuX + 3, baseY - 97, 3, 0.1, Math.PI * 0.7); ctx.stroke();
+
+  if (stage === 3) {
+    // Graduation Mortarboard Cap
+    ctx.fillStyle = '#111827';
+    ctx.beginPath(); ctx.moveTo(stuX - 18, baseY - 112); ctx.lineTo(stuX, baseY - 118); ctx.lineTo(stuX + 18, baseY - 112); ctx.lineTo(stuX, baseY - 107); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#F4C430'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(stuX + 14, baseY - 111); ctx.lineTo(stuX + 16, baseY - 100); ctx.stroke();
+  }
+
+  // Digital Twin Aura Ring around Student
+  ctx.strokeStyle = 'rgba(244, 196, 48, 0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.ellipse(stuX, baseY - 56, 32, 62, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Bottom Live Telemetry Readout
+  const stageCaptions = [
+    'STAGE 1 (YEAR 1): Academic Baseline (A01) • Attendance & LMS Monitoring Active',
+    'STAGE 2 (YEAR 2): Innovation Prototypes (A02) + AI/Data Certifications (A07) Unlocked',
+    'STAGE 3 (YEAR 3): Leadership Rubrics (A03) + Sports/NSS (A04–A05) + Industry Internship',
+    'STAGE 4 (GRADUATE): 360° Digital Twin Verified • Interview & Corporate Placement Ready (A08)'
+  ];
+  ctx.fillStyle = '#F8C8DC'; ctx.font = 'bold 12px Segoe UI';
+  ctx.fillText(stageCaptions[stage], 22, 286);
+  ctx.fillStyle = '#F4C430'; ctx.font = 'bold 11px Segoe UI';
+  ctx.fillText(`Holistic Growth Progress: ${Math.round(progress * 100)}%   |   Live 8-Agent Twin Sync: ACTIVE`, 22, 312);
+}
+
+function animate(t) {
+  if (animRunning && targetStage === null) {
+    progress += 0.0016;
+    if (progress > 1) progress = 0;
+    updateStagePills(Math.min(3, Math.floor(progress * 3.99)));
+  }
+  drawRealisticScene(t);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// ==================== VERIFIED DATA FROM FROZEN EXCEL WORKBOOK ====================
+const objectivesData = [
+  { n: 1, title: 'Develop a Comprehensive 360° Student Performance Profile', desc: 'Integrate academic, innovation, leadership, sports, social, wellness, skills, and employability into a longitudinal profile.', kpi: '8-Agent Coverage (87.1%–100%) • Growth Index (68.54)' },
+  { n: 2, title: 'Enable Early Identification of Students Requiring Support', desc: 'Leverage attendance, backlogs, LMS engagement, and voluntary support signals for timely mentoring.', kpi: '253 High Risk • 193 Moderate Risk • 554 On Track' },
+  { n: 3, title: 'Promote Personalized Holistic Student Development', desc: 'Recommend individualized skill, innovation, leadership, sports, wellness, and civic pathways.', kpi: '1,396 Completed Certs • 18,224.1 Civic Hours' },
+  { n: 4, title: 'Strengthen Employability and Career Readiness', desc: 'Connect coursework & extracurriculars with aptitude, mock interviews, internships, and placements.', kpi: 'Readiness 54.92/100 • 333 Offers • 7.20 LPA Mean CTC' },
+  { n: 5, title: 'Establish an Evidence-Based Institutional Student Success System', desc: 'Convert aggregated intelligence into programme-wise, branch-wise, and 3-year strategic decisions.', kpi: '5 Programmes • 11 Branches • +0.23 3-Yr CGPA Lift' }
+];
+document.getElementById('objectivesGrid').innerHTML = objectivesData.map(o => `
+  <div class="kpi-box">
+    <span class="badge">OBJECTIVE 0${o.n}</span>
+    <h3 style="color:#FFF; font-size:1.02rem; margin:8px 0 6px;">${o.title}</h3>
+    <p style="font-size:0.86rem; color:#E3D0DE; line-height:1.5; margin-bottom:10px;">${o.desc}</p>
+    <div style="font-size:0.78rem; color:#F4C430; font-weight:700;">KPI: ${o.kpi}</div>
+  </div>
+`).join('');
+
+const agentsData = [
+  { id: 'A01', name: 'Academic Excellence', stage: '1. Foundation', rows: 9000, cols: 30, students: 1000, comp: 98.69, ver: 69.2, src: 'Exam Cell', dtypes: '18 Object, 6 Float, 4 Int, 2 Bool', miss: 'Evidence_Reference (13.92%), Marks/Credits/Grade (8.48% — Absent/Pending ≠ 0)', insight: 'Mean CGPA 6.65 (↑ from 6.53 to 6.76); Mean Att 75.86%; 422 students with ≥1 backlog.' },
+  { id: 'A02', name: 'Innovation & Entrepreneurship', stage: '2. Creation', rows: 1979, cols: 27, students: 871, comp: 92.09, ver: 70.1, src: 'Innovation Cell', dtypes: '25 Object, 1 Int, 1 Bool', miss: 'Competition_Name (83.07%), Award_Level (76.60%) — conditional on competitive events', insight: '316 Incubated, 282 Launched, 328 IP Granted, 338 IP Registered across 6 innovation types.' },
+  { id: 'A03', name: 'Leadership & Communication', stage: '3. Expression', rows: 2704, cols: 24, students: 937, comp: 92.68, ver: 70.1, src: 'Faculty', dtypes: '19 Object, 3 Float, 1 Int, 1 Bool', miss: 'Role_Title & Dates (54.14%) — blank for single-event participants', insight: 'Strongest predictor of employability (r = 0.314). Rubrics: Pres 65.7, Comm 67.3, Team 68.5.' },
+  { id: 'A04', name: 'Sports & Physical Fitness', stage: '4. Vitality', rows: 2178, cols: 27, students: 893, comp: 88.26, ver: 69.5, src: 'Sports Dept', dtypes: '24 Object, 1 Int, 1 Float, 1 Bool', miss: 'Position_or_Medal (83.52%), Fitness Battery (54.82%) — optional assessment', insight: '47 National & 135 State records; 97 Gold medals; Mean Fitness Index 56.75.' },
+  { id: 'A05', name: 'Social Responsibility (NSS/NCC)', stage: '5. Citizenship', rows: 2321, cols: 26, students: 888, comp: 94.27, ver: 71.2, src: 'NSS/NCC Officer', dtypes: '23 Object, 2 Float, 1 Bool', miss: 'Camp_Name (83.63%), Beneficiary_Reach (50.97%) — camp-specific fields', insight: '18,224.1 verified civic hours (7.85 hrs/activity) across NSS, NCC, Outreach & Environment.' },
+  { id: 'A06', name: 'Wellness & Emotional Wellbeing', stage: '6. Resilience', rows: 1598, cols: 22, students: 911, comp: 85.27, ver: 67.9, src: 'Student (Consent)', dtypes: '18 Object, 2 Float, 2 Bool', miss: 'Clinical_Diagnosis & Counselling_Token 100% blank by non-clinical ethical design', insight: '1,306 Consent Granted, 248 Declined, 44 Withdrawn; 41 unique students requested support.' },
+  { id: 'A07', name: 'Certifications & Skill Dev', stage: '7. Upskilling', rows: 2145, cols: 27, students: 878, comp: 91.90, ver: 69.8, src: 'Student', dtypes: '23 Object, 3 Float, 1 Bool', miss: 'Assessment_Score (49.88%), Completion_Date/Credential (34.92%) — in-progress courses', insight: '1,396 Completed credentials; AI-Data leads (375); Mean 43.58 training hours.' },
+  { id: 'A08', name: 'Employability & Career Readiness', stage: '8. Culmination', rows: 3000, cols: 30, students: 1000, comp: 90.42, ver: 70.7, src: 'Placement Cell', dtypes: '22 Object, 5 Float, 2 Int, 1 Bool', miss: 'Offer_CTC (91.33%), Higher_Ed_Result (78.77%), Internship (69.60%) — conditional', insight: 'Quant 55.8, Logic 55.7, Comm 62.3, Interview 59.2; 333 Offers (Mean 7.20 LPA, Max 11.99).' }
+];
+
+document.getElementById('agentsProgressionGrid').innerHTML = agentsData.map(a => `
+  <div class="kpi-box">
+    <span class="badge">${a.stage}</span>
+    <h3 style="color:#F4C430; font-size:1rem; margin:8px 0 4px;">${a.id}: ${a.name}</h3>
+    <div style="font-size:0.8rem; color:#F8C8DC; margin-bottom:8px;">${a.rows.toLocaleString()} records • ${a.students}/1,000 students</div>
+    <p style="font-size:0.82rem; color:#E8DAE4; line-height:1.45;">${a.insight}</p>
+  </div>
+`).join('');
+
+// Step 4 Slicers (Radio Buttons)
+const agentRadios = document.getElementById('agentRadios');
+agentsData.forEach((a, i) => {
+  const lbl = document.createElement('label');
+  lbl.className = 'radio-pill';
+  lbl.innerHTML = `<input type="radio" name="agentSel" value="${a.id}" ${i===0?'checked':''} onchange="renderAgentQuality('${a.id}')"> ${a.id} ${a.name.split(' ')[0]}`;
+  agentRadios.appendChild(lbl);
+});
+function renderAgentQuality(aid) {
+  const a = agentsData.find(x => x.id === aid);
+  document.getElementById('agentQualityDetail').innerHTML = `
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div class="kpi-box"><div class="kpi-val">${a.rows.toLocaleString()}</div><div class="kpi-lbl">Total Records (Rows)</div></div>
+      <div class="kpi-box"><div class="kpi-val">${a.cols}</div><div class="kpi-lbl">Schema Columns (Dimensions)</div></div>
+      <div class="kpi-box"><div class="kpi-val">${(a.students/10).toFixed(1)}%</div><div class="kpi-lbl">Student Coverage (${a.students}/1,000)</div></div>
+      <div class="kpi-box"><div class="kpi-val">${a.comp}%</div><div class="kpi-lbl">Non-Null Cell Completeness</div></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Governance Attribute</th><th>Verified Specification (${a.id} — ${a.name})</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Authoritative Data Source</strong></td><td>${a.src} (Zero Orphan IDs • Zero Duplicate Record IDs)</td></tr>
+          <tr><td><strong>Data Type Breakdown</strong></td><td>${a.dtypes}</td></tr>
+          <tr><td><strong>Verification Rate</strong></td><td>${a.ver}% Verified (Workflow status only — never treated as a performance score)</td></tr>
+          <tr><td><strong>Missingness Governance</strong></td><td>${a.miss}</td></tr>
+          <tr><td><strong>Analytical Highlight</strong></td><td>${a.insight}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+renderAgentQuality('A01');
+
+// ==================== STEP 5 ANALYTICS DATA ====================
+const progData = {
+  labels: ['B.Sc. (246)', 'BCA (226)', 'B.Com (201)', 'BBA (188)', 'B.A. (139)'],
+  A01: [69.82, 69.47, 69.70, 69.60, 68.85],
+  A02: [84.26, 82.94, 80.64, 83.16, 82.16],
+  A03: [69.48, 68.93, 70.09, 69.89, 69.65],
+  A04: [61.98, 61.42, 61.32, 61.32, 62.69],
+  A05: [74.41, 73.74, 71.02, 74.39, 73.87],
+  A06: [73.40, 74.51, 73.28, 74.03, 74.90],
+  A07: [65.02, 65.58, 65.20, 64.29, 65.39],
+  A08: [53.44, 55.74, 55.32, 55.38, 54.99],
+  GI:  [68.61, 68.69, 68.03, 68.68, 68.75]
+};
+const deptData = {
+  labels: ['Accounting','Commerce','Comp App','Comp Sci','Data Sci','Economics','Management','Marketing','Maths','Psychology','Statistics'],
+  A01: [69.06,70.35,68.86,69.26,70.03,68.65,70.56,68.50,69.68,69.05,70.45],
+  A02: [79.05,82.26,85.60,84.53,80.54,82.07,83.14,83.19,84.65,82.24,83.63],
+  A03: [69.21,70.91,69.99,70.04,67.93,69.97,70.81,68.75,68.33,69.30,70.17],
+  A04: [60.46,62.21,62.04,60.74,60.80,62.79,59.96,62.94,61.14,62.57,63.95],
+  A05: [71.59,70.46,74.98,74.64,72.57,72.60,76.71,71.81,73.19,75.19,75.60],
+  A06: [72.99,73.58,74.44,74.14,74.56,75.30,73.64,74.44,72.82,74.51,73.33],
+  A07: [64.41,66.00,65.65,65.64,65.51,64.82,62.69,66.11,64.04,65.98,65.48],
+  A08: [55.54,55.10,56.43,53.50,55.10,54.64,56.27,54.35,52.94,55.36,53.91],
+  GI:  [67.51,68.54,69.18,68.63,68.23,68.52,68.88,68.45,68.01,68.99,69.20]
+};
+const yearData = {
+  labels: ['2024-25', '2025-26', '2026-27'],
+  cgpa: [65.3, 66.5, 67.6],
+  marks: [66.26, 67.71, 68.83],
+  quant: [55.37, 55.91, 56.15],
+  interview: [58.99, 59.36, 59.14]
+};
+
+let chart1 = null, chart2 = null;
+function renderAnalyticsCharts() {
+  const slice = document.getElementById('sliceView').value;
+  const agent = document.getElementById('agentMetric').value;
+  if (chart1) chart1.destroy();
+  if (chart2) chart2.destroy();
+
+  const ctx1 = document.getElementById('analyticsChart1').getContext('2d');
+  if (slice === 'year') {
+    document.getElementById('chart1Title').textContent = '3-Year Longitudinal Trajectory (2024-25 → 2026-27)';
+    chart1 = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: yearData.labels,
+        datasets: [
+          { label: 'CGPA (×10)', data: yearData.cgpa, borderColor: '#F4C430', backgroundColor: 'rgba(244,196,48,0.2)', tension: 0.3, fill: true },
+          { label: 'Published Marks', data: yearData.marks, borderColor: '#F8C8DC', tension: 0.3 },
+          { label: 'Interview Readiness', data: yearData.interview, borderColor: '#34D399', tension: 0.3 },
+          { label: 'Quant Aptitude', data: yearData.quant, borderColor: '#60A5FA', tension: 0.3 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#FFF' } } }, scales: { x: { ticks: { color: '#F8C8DC' } }, y: { min: 50, max: 75, ticks: { color: '#F8C8DC' } } } }
+    });
+  } else {
+    const src = slice === 'programme' ? progData : deptData;
+    document.getElementById('chart1Title').textContent = (slice === 'programme' ? 'Class-Wise' : 'Branch-Wise') + (agent === 'all' ? ' — Academic (A01) vs Employability (A08) vs Growth Index' : ` — ${agent} Dimension Score`);
+    const datasets = agent === 'all'
+      ? [
+          { label: 'A01 Academic', data: src.A01, backgroundColor: '#F4C430' },
+          { label: 'A08 Employability', data: src.A08, backgroundColor: '#F8C8DC' },
+          { label: 'Supplementary Growth Index', data: src.GI, backgroundColor: '#60A5FA' }
+        ]
+      : [{ label: `${agent} Score`, data: src[agent], backgroundColor: '#F4C430' }];
+    chart1 = new Chart(ctx1, {
+      type: 'bar',
+      data: { labels: src.labels, datasets },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#FFF' } } }, scales: { x: { ticks: { color: '#FFF', font: { size: 10 } } }, y: { min: 45, max: 92, ticks: { color: '#F8C8DC' } } } }
+    });
+  }
+
+  const ctx2 = document.getElementById('analyticsChart2').getContext('2d');
+  chart2 = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: ['On Track (554 — 55.4%)', 'Moderate Risk (193 — 19.3%)', 'High Risk Intervention (253 — 25.3%)'],
+      datasets: [{ data: [554, 193, 253], backgroundColor: ['#34D399', '#F4C430', '#F472B6'], borderColor: '#1E0538', borderWidth: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#FFF' } } } }
+  });
+}
+
+function exportTableauCSV() {
+  const rows = [['Department','A01_Acad','A02_Innov','A03_Lead','A04_Sport','A05_Soc','A06_Well','A07_Skill','A08_Emp','Growth_Index']];
+  deptData.labels.forEach((d, i) => rows.push([d, deptData.A01[i], deptData.A02[i], deptData.A03[i], deptData.A04[i], deptData.A05[i], deptData.A06[i], deptData.A07[i], deptData.A08[i], deptData.GI[i]]));
+  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Tableau_360_Department_Analytics.csv'; a.click();
+}
+
+// ==================== STEP 6 & 7: REAL STUDENTS FROM FROZEN XLSX ====================
+const students = [
+  {
+    id: 'SYN360-0001', name: 'Dev Gupta', prog: 'BA', dept: 'Economics', sem: 6, cgpa: 6.14, att: 66.3, backlogs: 1, risk: 'High Risk',
+    scores: [62.4, 91.0, 61.5, 64.8, 79.6, 60.0, 76.2, 60.4],
+    bench:  [68.85, 82.16, 69.65, 62.69, 73.87, 74.90, 65.39, 54.99],
+    swoc: {
+      S: ['Strong Innovation (91.0): Copyright Registered, Design Patent Granted & Startup Pilot.', 'Applied Tech Edge: Completed Data Analysis with AI (Advanced, 44.2 hrs) & Programming (61 hrs).', 'Civic & Industry Exposure: 26.4 hrs NSS/NCC service + Internship at Synthetic Organization 03.'],
+      W: ['Academic Backlog in BA-102 (29.8 marks, 57.1% attendance) and 1 Absent exam (BA-103).', 'Presentation rubric declined sharply (71.3 → 39.2) alongside aptitude dip (Quant 42.3, Logic 39.5).', '9 placement applications & 3 interviews with 0 offers converted so far.'],
+      O: ['Unique Economics + AI Analytics + IPR blend fits Research & Product Analyst tracks.', 'Voluntary A06 Peer Support consent already active for stress-resilience mentoring.'],
+      C: ['Sem 6 backlog clearance deadline before graduation eligibility.', 'Fair self-reported wellbeing indicates exam-season cognitive fatigue causing erratic scores.']
+    },
+    recs: [
+      'Academic Recovery (6 Weeks): Attend 100% of BA-102 remedial tutorials; lift attendance to ≥80% and clear backlog with ≥55%.',
+      'Interview Conversion Sprint (4 Weeks): Complete 4 recorded mock interviews with Placement Cell to restore Presentation Rubric ≥70 and Interview Readiness ≥68.',
+      'Aptitude Stabilization (30 Days): 30 mins/day timed Quant & Logic drills to hold ≥65 consistently (matching his proven 68.3 peak).',
+      'Portfolio Packaging (2 Weeks): Build a 1-page Analyst Case Deck showcasing AI Certification + Startup Pilot + Internship outcomes.',
+      'Voluntary Wellbeing Routine: Join 1 peer-mentoring stress-planning session via A06 prior to final assessments.'
+    ]
+  },
+  {
+    id: 'SYN360-0002', name: 'Saanvi Iyer', prog: 'BCA', dept: 'Data Science', sem: 3, cgpa: 6.92, att: 79.4, backlogs: 0, risk: 'On Track',
+    scores: [73.1, 80.5, 74.8, 75.2, 74.0, 74.5, 64.2, 58.6],
+    bench:  [69.47, 82.94, 68.93, 61.42, 73.74, 74.51, 65.58, 55.74],
+    swoc: {
+      S: ['Balanced Academic-Athletic Leader: Zero backlogs, 79.4% attendance, Volleyball Qualified (Fitness 78.3).', 'Early Leadership Track: Student Council Club Coordinator with strong Communication (70.1) & Teamwork (65.7).'],
+      W: ['Programming Certification still Enrolled (12.4 hrs logged, not yet Completed).', 'Early-stage Employability readiness (58.6) needs structured aptitude & internship buildup before Sem 5.'],
+      O: ['Strong runway (Sem 3) to convert Data Science foundation into summer research/analytics internship.', 'Can step up from Coordinator to Lead/Office Bearer in Student Council for high-impact placement signal.'],
+      C: ['Balancing heavy sports training (28 sessions) with technical certification completion deadlines.']
+    },
+    recs: [
+      'Credential Completion (Next 4 Weeks): Dedicate 4 hrs/week to finish the enrolled Programming certification and verify Credential ID.',
+      'Data Science Portfolio (Sem 4): Pair A02 Innovation Cell with a Data Science hackathon prototype to push A02 above 88.',
+      'Aptitude Early Start: Begin weekly 45-min Quantitative & SQL problem sets to reach >70 Readiness before placement registration.'
+    ]
+  },
+  {
+    id: 'SYN360-0003', name: 'Aarav Sharma', prog: 'BSC', dept: 'Mathematics', sem: 5, cgpa: 6.45, att: 71.8, backlogs: 1, risk: 'Moderate Risk',
+    scores: [65.2, 85.4, 63.0, null, 72.5, 73.0, 62.8, 51.9],
+    bench:  [69.82, 84.26, 69.48, 61.98, 74.41, 73.40, 65.02, 53.44],
+    swoc: {
+      S: ['Strong Quantitative Innovation (85.4) outperforming B.Sc. benchmark (84.26).', 'Consistent Social Responsibility participation (72.5) and healthy A06 wellbeing baseline.'],
+      W: ['Attendance borderline at 71.8% (<75% threshold) with 1 active backlog.', 'A04 Sports record is Unknown/Unavailable (correctly excluded, never zero-penalized).', 'Communication & Interview Readiness lag Mathematics peer standards (A08 = 51.9).'],
+      O: ['Mathematics graduates with applied Python/Statistics certifications command strong Analytics & Actuarial demand.'],
+      C: ['Without immediate attendance recovery and communication practice, Sem 6 placement screening risk rises.']
+    },
+    recs: [
+      'Attendance Lock-In (Immediate): Maintain ≥85% attendance over the next 8 weeks to lift cumulative average above 75%.',
+      'Communication Multiplier (6 Weeks): Join Department Association speaking events (A03) — highest statistical lever for A08 employability.',
+      'Applied Skill Bridge (8 Weeks): Complete 1 verified AI-Data or Statistical Computing certification (A07) with graded assessment.'
+    ]
+  }
+];
+
+const stuSel = document.getElementById('studentSelect');
+students.forEach((s, i) => {
+  const opt = document.createElement('option');
+  opt.value = i; opt.textContent = `${s.id} — ${s.name} (${s.prog} • ${s.dept}, Sem ${s.sem})`;
+  stuSel.appendChild(opt);
+});
+
+let radarChart = null;
+function renderDigitalTwin() {
+  const s = students[stuSel.value || 0];
+  document.getElementById('studentRiskBadge').textContent = `Early-Warning Tier: ${s.risk}`;
+
+  if (radarChart) radarChart.destroy();
+  const ctxR = document.getElementById('twinRadar').getContext('2d');
+  radarChart = new Chart(ctxR, {
+    type: 'radar',
+    data: {
+      labels: ['A01 Acad','A02 Innov','A03 Lead','A04 Sport','A05 Social','A06 Well','A07 Skill','A08 Emp'],
+      datasets: [
+        { label: `${s.name} (${s.id})`, data: s.scores, borderColor: '#F4C430', backgroundColor: 'rgba(244,196,48,0.28)', spanGaps: true, pointRadius: 4 },
+        { label: `${s.prog} Cohort Benchmark`, data: s.bench, borderColor: '#F8C8DC', backgroundColor: 'rgba(248,200,220,0.12)', borderDash: [5,4], pointRadius: 3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { r: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.16)' }, angleLines: { color: 'rgba(255,255,255,0.16)' }, pointLabels: { color: '#FFF', font: { weight: 'bold' } }, ticks: { display: false } } },
+      plugins: { legend: { labels: { color: '#FFF' } } }
+    }
+  });
+
+  const validScores = s.scores.filter(v => v !== null);
+  const gi = (validScores.reduce((a,b)=>a+b,0) / validScores.length).toFixed(2);
+  const dimNames = ['A01 Academic','A02 Innovation','A03 Leadership','A04 Sports','A05 Social','A06 Wellness','A07 Skills','A08 Employability'];
+
+  document.getElementById('twinMetaPanel').innerHTML = `
+    <h3 style="color:#F4C430; margin-bottom:8px;">${s.name} • ${s.prog} (${s.dept})</h3>
+    <div style="font-size:0.84rem; color:#E3D0DE; margin-bottom:12px;">
+      CGPA: <strong>${s.cgpa}</strong> • Attendance: <strong>${s.att}%</strong> • Backlogs: <strong>${s.backlogs}</strong> • Supplementary Growth Index: <strong style="color:#F4C430;">${gi}</strong> (${validScores.length}/8 dims observed)
+    </div>
+    ${s.scores.map((val, idx) => `
+      <div style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem;">
+          <span>${dimNames[idx]}</span>
+          <span style="color:${val===null?'#94A3B8':'#F4C430'}; font-weight:700;">${val===null ? 'Unknown / Unavailable' : val.toFixed(1) + ' (Cohort: ' + s.bench[idx] + ')'}</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:${val===null?0:val}%;"></div></div>
+      </div>
+    `).join('')}
+  `;
+
+  // Sync Step 7 SWOC Screen simultaneously
+  document.getElementById('swocHeaderSub').innerHTML = `Personalized SWOC Matrix generated from <strong>${s.id} — ${s.name}</strong> (${s.prog} ${s.dept}, Sem ${s.sem}) • Status: <strong style="color:#F4C430;">${s.risk}</strong>`;
+  document.getElementById('swocGrid').innerHTML = `
+    <div class="swoc-box swoc-s"><h3 style="color:#34D399; margin-bottom:8px;">Strengths (S)</h3><ul style="padding-left:18px; line-height:1.55; font-size:0.86rem;">${s.swoc.S.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div class="swoc-box swoc-w"><h3 style="color:#FBBF24; margin-bottom:8px;">Weaknesses (W)</h3><ul style="padding-left:18px; line-height:1.55; font-size:0.86rem;">${s.swoc.W.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div class="swoc-box swoc-o"><h3 style="color:#60A5FA; margin-bottom:8px;">Opportunities (O)</h3><ul style="padding-left:18px; line-height:1.55; font-size:0.86rem;">${s.swoc.O.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div class="swoc-box swoc-c"><h3 style="color:#F472B6; margin-bottom:8px;">Challenges (C)</h3><ul style="padding-left:18px; line-height:1.55; font-size:0.86rem;">${s.swoc.C.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  `;
+  document.getElementById('smartRecs').innerHTML = `<ol style="padding-left:20px; line-height:1.7; font-size:0.9rem; color:#F8EEF5;">${s.recs.map(r=>`<li style="margin-bottom:6px;">${r}</li>`).join('')}</ol>`;
+}
+renderDigitalTwin();
+</script>
+</body>
+</html>
